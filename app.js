@@ -323,8 +323,6 @@ elBtnNext.addEventListener('click', () => {
   nextCard();
 });
 function resetGame() {
-  if (!confirm('Сбросить текущий счёт и начать игру заново?')) return;
-
   clearInterval(timerInterval);
   scores =[0,0];
   activeTeam = 0;

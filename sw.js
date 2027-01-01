@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stone-age-lyrics-cache-v1';
+const CACHE_NAME = 'stone-age-lyrics-cache-v2';
 
 const ASSETS = [
   './',
