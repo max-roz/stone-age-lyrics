@@ -374,8 +374,9 @@ document.getElementById('btn-close-rules').addEventListener('click', () => toggl
 // Показываем сохранённый счёт и активную команду сразу при открытии страницы
 updateTeamUI();
 
-// Регистрация Service Worker для полноценной работы без интернета (офлайн-режим)
-if ('serviceWorker' in navigator) {
+// Регистрация Service Worker только на боевом домене (не в Live Server)
+const isLocalhost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+if ('serviceWorker' in navigator && !isLocalhost) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
