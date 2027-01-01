@@ -1,4 +1,4 @@
-import { WORDS_DECK } from './words.js';
+import { WORDS } from './words.js';
 
 const ROUND_TIME = 60;
 
@@ -371,6 +371,8 @@ function toggleRules(show) {
 document.getElementById('btn-rules').addEventListener('click', () => toggleRules(true));
 document.getElementById('btn-close-rules').addEventListener('click', () => toggleRules(false));
 
+// Показываем сохранённый счёт и активную команду сразу при открытии страницы
+updateTeamUI();
 
 // Регистрация Service Worker для полноценной работы без интернета (офлайн-режим)
 if ('serviceWorker' in navigator) {
