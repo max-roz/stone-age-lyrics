@@ -1,10 +1,9 @@
 import { WORDS } from './words.js';
 
 const ROUND_TIME = 60;
-
-
-
+const WIN_SCORE = 25;
 const STATE_STORAGE_KEY = 'stone_age_lyrics_state_v1';
+const DECK_STORAGE_KEY = 'stone_age_lyrics_deck_v1';
 
 let scores =[0,0];
 let activeTeam = 0; // 0 = Клыки (Синие), 1 = Искры (Красные)
@@ -23,16 +22,47 @@ try {
   }
 } catch (e) {}
 
-
 let timeLeft = ROUND_TIME;
 let timerInterval = null;
 let isPaused = false;
 let deck = [];
-let deckIndex = 0;
 let audioCtx = null;
+let tickBuffer = null;
 let simpleGuessed = false;
 let hardGuessed = false;
 let wakeLock = null;
+
+// Элементы DOM
+const elScore1 = document.getElementById('score1');
+const elScore2 = document.getElementById('score2');
+const elTeam1Box = document.getElementById('team1-box');
+const elTeam2Box = document.getElementById('team2-box');
+const elTurnNotice = document.getElementById('turn-notice');
+const elTimerBar = document.querySelector('.timer-pill');
+const elTimer = document.getElementById('timer');
+
+const elStartScreen = document.getElementById('start-screen');
+const elGameScreen = document.getElementById('game-screen');
+const elWinScreen = document.getElementById('win-screen');
+const elWinBadge = document.getElementById('win-badge');
+const elWinAvatar = document.getElementById('win-avatar');
+const elWinTitle = document.getElementById('win-title');
+const elWinScoreText = document.getElementById('win-score-text');
+
+const elCard = document.getElementById('card');
+const elPauseOverlay = document.getElementById('pause-overlay');
+const elBtnPause = document.getElementById('btn-pause');
+const elBtnNext = document.getElementById('btn-next');
+const elSimpleZone = document.getElementById('simple-zone');
+const elBtnSimple = document.getElementById('btn-simple');
+const elHardZone = document.getElementById('hard-zone');
+const elBtnHard = document.getElementById('btn-hard');
+const elWordSimple = document.getElementById('word-simple');
+const elWordHard = document.getElementById('word-hard');
+
+const elRulesModal = document.getElementById('rules-modal');
+const elHeader = document.querySelector('header');
+const elMain = document.querySelector('main');
 
 // Блокировка засыпания экрана (Screen Wake Lock API)
 async function requestWakeLock() {
@@ -62,30 +92,6 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-// Элементы DOM
-const elScore1 = document.getElementById('score1');
-const elScore2 = document.getElementById('score2');
-const elTeam1Box = document.getElementById('team1-box');
-const elTeam2Box = document.getElementById('team2-box');
-const elTurnNotice = document.getElementById('turn-notice');
-const elTimerBar = document.querySelector('.timer-pill');
-
-const elTimer = document.getElementById('timer');
-const elStartScreen = document.getElementById('start-screen');
-const elGameScreen = document.getElementById('game-screen');
-const elCard = document.getElementById('card');
-const elPauseOverlay = document.getElementById('pause-overlay');
-const elBtnPause = document.getElementById('btn-pause');
-const elBtnNext = document.getElementById('btn-next');
-const elSimpleZone = document.getElementById('simple-zone');
-const elBtnSimple = document.getElementById('btn-simple');
-const elHardZone = document.getElementById('hard-zone');
-const elBtnHard = document.getElementById('btn-hard');
-const elWordSimple = document.getElementById('word-simple');
-const elWordHard = document.getElementById('word-hard');
-
-let tickBuffer = null;
-
 // Инициализация Web Audio API и предзагрузка звука тика в буфер
 function initAudio() {
   if (!audioCtx) {
@@ -101,8 +107,8 @@ function initAudio() {
     tickBuffer = audioCtx.createBuffer(1, length, sampleRate);
     const data = tickBuffer.getChannelData(0);
 
-    const attackSamples = Math.floor(sampleRate * 0.012); // Плавный старт 12 мс без щелчка
-    const releaseSamples = Math.floor(sampleRate * 0.02); // Плавный выход в 0
+    const attackSamples = Math.floor(sampleRate * 0.012);
+    const releaseSamples = Math.floor(sampleRate * 0.02);
 
     for (let i = 0; i < length; i++) {
       const t = i / sampleRate;
@@ -118,7 +124,7 @@ function initAudio() {
       data[i] = Math.sin(2 * Math.PI * 520 * t) * env * 0.15;
     }
 
-    // Держим аудиовыход в тонусе, чтобы динамик не "проглатывал" первый миллисекундный импульс
+    // Держим аудиовыход активным, чтобы динамик не обрезал начало тика
     const keepAlive = audioCtx.createOscillator();
     const silentGain = audioCtx.createGain();
     silentGain.gain.value = 0.0001;
@@ -132,11 +138,37 @@ function playSound(type) {
   initAudio();
   const now = audioCtx.currentTime;
 
-  if (type === 'tick' && tickBuffer) {
+  if ((type === 'tick' || type === 'tick-fast') && tickBuffer) {
     const source = audioCtx.createBufferSource();
     source.buffer = tickBuffer;
+    if (type === 'tick-fast') {
+      source.playbackRate.value = 1.35;
+    }
     source.connect(audioCtx.destination);
     source.start(now);
+    return;
+  }
+
+  if (type === 'win') {
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    const times = [0, 0.14, 0.28, 0.44];
+    const durations = [0.14, 0.14, 0.16, 0.65];
+
+    notes.forEach((freq, idx) => {
+      const fOsc = audioCtx.createOscillator();
+      const fGain = audioCtx.createGain();
+      fOsc.type = 'triangle';
+      fOsc.frequency.setValueAtTime(freq, now + times[idx]);
+
+      fGain.gain.setValueAtTime(0.001, now + times[idx]);
+      fGain.gain.linearRampToValueAtTime(0.28, now + times[idx] + 0.02);
+      fGain.gain.exponentialRampToValueAtTime(0.001, now + times[idx] + durations[idx]);
+
+      fOsc.connect(fGain);
+      fGain.connect(audioCtx.destination);
+      fOsc.start(now + times[idx]);
+      fOsc.stop(now + times[idx] + durations[idx]);
+    });
     return;
   }
 
@@ -164,10 +196,7 @@ function playSound(type) {
   }
 }
 
-
-const DECK_STORAGE_KEY = 'stone_age_lyrics_deck_v1';
-
-// Перемешивание колоды (Фишер-Йетс) с сохранением в память устройства
+// Перемешивание колоды (Фишер-Йетс) с сохранением остатка в память устройства
 function shuffleDeck(forceReset = false) {
   if (!forceReset) {
     try {
@@ -179,9 +208,7 @@ function shuffleDeck(forceReset = false) {
           return;
         }
       }
-    } catch (e) {
-      // Игнорируем ошибку доступа к localStorage, если режим инкогнито
-    }
+    } catch (e) {}
   }
 
   deck = [...WORDS];
@@ -201,14 +228,12 @@ function nextCard() {
   }
   const card = deck.pop();
 
-  // Обновляем остаток колоды в памяти телефона после каждой взятой карты
   try {
     localStorage.setItem(DECK_STORAGE_KEY, JSON.stringify(deck));
   } catch (e) {}
 
   elWordSimple.textContent = card.simple;
   elWordHard.textContent = card.hard;
-
 
   simpleGuessed = false;
   hardGuessed = false;
@@ -234,7 +259,7 @@ function updateTeamUI() {
 
   const elTurnBadge = document.getElementById('turn-badge');
 
-      if (activeTeam === 0) {
+  if (activeTeam === 0) {
     elCard.classList.remove('theme-red');
     elCard.classList.add('theme-blue');
     elTurnNotice.textContent = 'Клыки';
@@ -253,18 +278,21 @@ function updateTeamUI() {
       elTurnBadge.classList.add('badge-red');
     }
   }
-
 }
-
 function startTimer() {
   clearInterval(timerInterval);
   timerInterval = setInterval(() => {
-
     timeLeft--;
     elTimer.textContent = timeLeft;
 
     if (timeLeft > 0) {
-      playSound('tick');
+      if (timeLeft <= 10) {
+        elTimerBar.classList.add('danger-time');
+        playSound('tick-fast');
+      } else {
+        elTimerBar.classList.remove('danger-time');
+        playSound('tick');
+      }
     } else {
       endRound();
     }
@@ -301,19 +329,49 @@ function startRound() {
   isPaused = false;
   elCard.classList.remove('paused');
   elPauseOverlay.classList.add('hidden');
-  elTimerBar.classList.remove('paused');
+  elTimerBar.classList.remove('paused', 'danger-time');
   elBtnPause.textContent = 'Пауза';
   elBtnNext.disabled = false;
 
   elStartScreen.classList.add('hidden');
+  elWinScreen.classList.add('hidden');
   elGameScreen.classList.remove('hidden');
   nextCard();
   startTimer();
 }
 
+function showWinScreen(winnerIndex) {
+  playSound('win');
+  elGameScreen.classList.add('hidden');
+  elStartScreen.classList.add('hidden');
+  elWinScreen.classList.remove('hidden');
+
+  if (winnerIndex === 0) {
+    elWinBadge.className = 'turn-badge badge-blue';
+    elWinAvatar.src = './avatar-blue.png';
+    elWinTitle.textContent = 'Клыки';
+    elWinTitle.style.color = '#3aa0ff';
+  } else {
+    elWinBadge.className = 'turn-badge badge-red';
+    elWinAvatar.src = './avatar-red.png';
+    elWinTitle.textContent = 'Искры';
+    elWinTitle.style.color = '#ff5e4d';
+  }
+  elWinScoreText.innerHTML = `Финальный счёт: <strong>${scores[0]} : ${scores[1]}</strong>`;
+}
+
 function endRound() {
   clearInterval(timerInterval);
   releaseWakeLock();
+  elTimerBar.classList.remove('danger-time');
+
+  // Проверяем, достиг ли кто-то 25 очков (при ничьей игра продолжается)
+  if ((scores[0] >= WIN_SCORE || scores[1] >= WIN_SCORE) && scores[0] !== scores[1]) {
+    const winnerIndex = scores[0] > scores[1] ? 0 : 1;
+    showWinScreen(winnerIndex);
+    return;
+  }
+
   playSound('end');
   activeTeam = activeTeam === 0 ? 1 : 0;
   updateTeamUI();
@@ -321,8 +379,52 @@ function endRound() {
   elStartScreen.classList.remove('hidden');
 }
 
+function resetGame() {
+  clearInterval(timerInterval);
+  releaseWakeLock();
+  scores =[0,0];
+  activeTeam = 0;
+  timeLeft = ROUND_TIME;
+  isPaused = false;
+  simpleGuessed = false;
+  hardGuessed = false;
+
+  elTimer.textContent = timeLeft;
+  elTimerBar.classList.remove('paused', 'danger-time');
+  elCard.classList.remove('paused');
+  elPauseOverlay.classList.add('hidden');
+  elBtnPause.textContent = 'Пауза';
+  elBtnNext.disabled = false;
+
+  shuffleDeck(true);
+  updateTeamUI();
+
+  elGameScreen.classList.add('hidden');
+  elWinScreen.classList.add('hidden');
+  elStartScreen.classList.remove('hidden');
+}
+
+function toggleRules(show) {
+  if (show) {
+    if (!elGameScreen.classList.contains('hidden') && !isPaused) {
+      setPauseState(true);
+    }
+    elHeader.classList.add('hidden');
+    elMain.classList.add('hidden');
+    elRulesModal.classList.remove('hidden');
+  } else {
+    elRulesModal.classList.add('hidden');
+    elHeader.classList.remove('hidden');
+    elMain.classList.remove('hidden');
+  }
+}
+
 // Обработчики кнопок
 document.getElementById('start-btn').addEventListener('click', startRound);
+document.getElementById('btn-reset').addEventListener('click', resetGame);
+document.getElementById('btn-new-game').addEventListener('click', resetGame);
+document.getElementById('btn-rules').addEventListener('click', () => toggleRules(true));
+document.getElementById('btn-close-rules').addEventListener('click', () => toggleRules(false));
 
 elBtnPause.addEventListener('click', () => {
   setPauseState(!isPaused);
@@ -350,65 +452,15 @@ elBtnHard.addEventListener('click', () => {
   updateTeamUI();
 });
 
-
 elBtnNext.addEventListener('click', () => {
   if (isPaused) return;
   nextCard();
 });
-function resetGame() {
-  clearInterval(timerInterval);
-  releaseWakeLock();
-  scores =[0,0];
-  activeTeam = 0;
-  timeLeft = ROUND_TIME;
-  isPaused = false;
-  simpleGuessed = false;
-  hardGuessed = false;
 
-  elTimer.textContent = timeLeft;
-  elTimerBar.classList.remove('paused');
-  elCard.classList.remove('paused');
-  elPauseOverlay.classList.add('hidden');
-  elBtnPause.textContent = 'Пауза';
-  elBtnNext.disabled = false;
-
-  shuffleDeck(true);
-  updateTeamUI();
-
-
-  elGameScreen.classList.add('hidden');
-  elStartScreen.classList.remove('hidden');
-}
-
-document.getElementById('btn-reset').addEventListener('click', resetGame);
-
-// Экран полных правил
-const elRulesModal = document.getElementById('rules-modal');
-const elHeader = document.querySelector('header');
-const elMain = document.querySelector('main');
-
-function toggleRules(show) {
-  if (show) {
-    if (!elGameScreen.classList.contains('hidden') && !isPaused) {
-      setPauseState(true);
-    }
-    elHeader.classList.add('hidden');
-    elMain.classList.add('hidden');
-    elRulesModal.classList.remove('hidden');
-  } else {
-    elRulesModal.classList.add('hidden');
-    elHeader.classList.remove('hidden');
-    elMain.classList.remove('hidden');
-  }
-}
-
-document.getElementById('btn-rules').addEventListener('click', () => toggleRules(true));
-document.getElementById('btn-close-rules').addEventListener('click', () => toggleRules(false));
-
-// Показываем сохранённый счёт и активную команду сразу при открытии страницы
+// Восстанавливаем сохранённый счёт и активную команду сразу при открытии страницы
 updateTeamUI();
 
-// Регистрация Service Worker только на боевом домене (не в Live Server)
+// Регистрация Service Worker для офлайн-режима на боевом домене
 const isLocalhost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 if ('serviceWorker' in navigator && !isLocalhost) {
   window.addEventListener('load', () => {
