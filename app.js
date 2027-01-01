@@ -32,6 +32,35 @@ let deckIndex = 0;
 let audioCtx = null;
 let simpleGuessed = false;
 let hardGuessed = false;
+let wakeLock = null;
+
+// Блокировка засыпания экрана (Screen Wake Lock API)
+async function requestWakeLock() {
+  if ('wakeLock' in navigator) {
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => {
+        wakeLock = null;
+      });
+    } catch (err) {
+      // Игнорируем отказ, если включён жёсткий режим энергосбережения
+    }
+  }
+}
+
+function releaseWakeLock() {
+  if (wakeLock !== null) {
+    wakeLock.release().catch(() => {});
+    wakeLock = null;
+  }
+}
+
+// Восстанавливаем блокировку экрана при возврате в игру, если раунд активен
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !elGameScreen.classList.contains('hidden') && !isPaused) {
+    requestWakeLock();
+  }
+});
 
 // Элементы DOM
 const elScore1 = document.getElementById('score1');
@@ -251,15 +280,18 @@ function setPauseState(paused) {
 
   if (paused) {
     clearInterval(timerInterval);
+    releaseWakeLock();
     elBtnPause.textContent = 'Старт';
   } else {
     elBtnPause.textContent = 'Пауза';
+    requestWakeLock();
     startTimer();
   }
 }
 
 function startRound() {
   initAudio();
+  requestWakeLock();
   if (deck.length === 0) shuffleDeck();
 
   updateTeamUI();
@@ -281,6 +313,7 @@ function startRound() {
 
 function endRound() {
   clearInterval(timerInterval);
+  releaseWakeLock();
   playSound('end');
   activeTeam = activeTeam === 0 ? 1 : 0;
   updateTeamUI();
@@ -324,6 +357,7 @@ elBtnNext.addEventListener('click', () => {
 });
 function resetGame() {
   clearInterval(timerInterval);
+  releaseWakeLock();
   scores =[0,0];
   activeTeam = 0;
   timeLeft = ROUND_TIME;
