@@ -1,8 +1,29 @@
 import { WORDS_DECK } from './words.js';
 
 const ROUND_TIME = 60;
+
+
+
+const STATE_STORAGE_KEY = 'stone_age_lyrics_state_v1';
+
 let scores =[0,0];
-let activeTeam = 0; // 0 - Неандертальцы, 1 - Кроманьонцы
+let activeTeam = 0; // 0 = Клыки (Синие), 1 = Искры (Красные)
+
+// Загружаем сохранённый счёт и активную команду при запуске
+try {
+  const savedState = localStorage.getItem(STATE_STORAGE_KEY);
+  if (savedState) {
+    const parsedState = JSON.parse(savedState);
+    if (Array.isArray(parsedState.scores) && parsedState.scores.length === 2) {
+      scores = parsedState.scores;
+    }
+    if (parsedState.activeTeam === 0 || parsedState.activeTeam === 1) {
+      activeTeam = parsedState.activeTeam;
+    }
+  }
+} catch (e) {}
+
+
 let timeLeft = ROUND_TIME;
 let timerInterval = null;
 let isPaused = false;
@@ -115,23 +136,50 @@ function playSound(type) {
 }
 
 
-// Перемешивание колоды (алгоритм Фишера — Йетса)
-function shuffleDeck() {
-  deck = [...WORDS_DECK];
+const DECK_STORAGE_KEY = 'stone_age_lyrics_deck_v1';
+
+// Перемешивание колоды (Фишер-Йетс) с сохранением в память устройства
+function shuffleDeck(forceReset = false) {
+  if (!forceReset) {
+    try {
+      const saved = localStorage.getItem(DECK_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          deck = parsed;
+          return;
+        }
+      }
+    } catch (e) {
+      // Игнорируем ошибку доступа к localStorage, если режим инкогнито
+    }
+  }
+
+  deck = [...WORDS];
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
   }
-  deckIndex = 0;
+
+  try {
+    localStorage.setItem(DECK_STORAGE_KEY, JSON.stringify(deck));
+  } catch (e) {}
 }
 
 function nextCard() {
-  if (deckIndex >= deck.length) {
-    shuffleDeck();
+  if (deck.length === 0) {
+    shuffleDeck(true);
   }
-  const card = deck[deckIndex++];
+  const card = deck.pop();
+
+  // Обновляем остаток колоды в памяти телефона после каждой взятой карты
+  try {
+    localStorage.setItem(DECK_STORAGE_KEY, JSON.stringify(deck));
+  } catch (e) {}
+
   elWordSimple.textContent = card.simple;
   elWordHard.textContent = card.hard;
+
 
   simpleGuessed = false;
   hardGuessed = false;
@@ -146,6 +194,10 @@ function nextCard() {
 }
 
 function updateTeamUI() {
+  try {
+    localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify({ scores, activeTeam }));
+  } catch (e) {}
+
   elScore1.textContent = scores[0];
   elScore2.textContent = scores[1];
   elTeam1Box.classList.toggle('active', activeTeam === 0);
@@ -288,8 +340,9 @@ function resetGame() {
   elBtnPause.textContent = 'Пауза';
   elBtnNext.disabled = false;
 
-  shuffleDeck();
+  shuffleDeck(true);
   updateTeamUI();
+
 
   elGameScreen.classList.add('hidden');
   elStartScreen.classList.remove('hidden');
@@ -319,3 +372,11 @@ function toggleRules(show) {
 
 document.getElementById('btn-rules').addEventListener('click', () => toggleRules(true));
 document.getElementById('btn-close-rules').addEventListener('click', () => toggleRules(false));
+
+
+// Регистрация Service Worker для полноценной работы без интернета (офлайн-режим)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}

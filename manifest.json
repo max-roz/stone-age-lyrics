@@ -1,0 +1,16 @@
+{
+  "name": "Лирика каменного века",
+  "short_name": "Лирика",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#2b2623",
+  "theme_color": "#2b2623",
+    "icons": [
+    {
+      "src": "./app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
