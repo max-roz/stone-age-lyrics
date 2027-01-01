@@ -1,0 +1,738 @@
+:root {
+  /* Базовая палитра */
+  --ink: #241b15;
+  --ink-deep: #1c1510;
+  --parchment: #fdf3dc;
+  --white: #ffffff;
+  --bg-cave-fallback: #2b2623;
+
+  /* Цвета племён */
+  --team-blue: #2998ff;
+  --team-blue-light: #6ec0ff;
+  --team-blue-text: #09529c;
+
+  --team-red: #ff4b3a;
+  --team-red-light: #ff8275;
+  --team-red-text: #a81c0e;
+
+  /* Акцентные цвета текста и заголовков */
+  --gold: #ffcf56;
+  --amber: #ffb703;
+  --lime: #7dff59;
+
+  /* Цвета вырубленного в камне текста на кнопках */
+  --carved-default: #36322f;
+  --carved-green: #215727;
+  --carved-olive: #36552e;
+  --carved-red: #7d1e17;
+  --carved-muted: #4a4541;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Nunito', sans-serif;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--bg-cave-fallback);
+  background-image: 
+    linear-gradient(180deg, rgba(20, 17, 15, 0.45) 0%, rgba(20, 17, 15, 0.15) 55%, rgba(20, 17, 15, 0.35) 100%),
+    url('./bg-cave.png');
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+
+  color: var(--parchment);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  overflow-x: hidden;
+}
+
+.app {
+  width: 100%;
+  max-width: 480px;
+  padding: 10px 6px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+main {
+  width: 100%;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 0;
+}
+
+.header-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin-bottom: 8px;
+  padding: 0 46px;
+}
+
+h1 {
+  font-size: clamp(1.05rem, 4.3vw, 1.35rem);
+  font-weight: 900;
+  line-height: 1.15;
+  margin-bottom: 0;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-shadow:
+    -2px -2px 0 var(--ink),
+     2px -2px 0 var(--ink),
+    -2px  2px 0 var(--ink),
+     2px  2px 0 var(--ink),
+     0px  5px 0 var(--ink);
+  letter-spacing: 0.5px;
+}
+
+.header-top .danger {
+  position: absolute;
+  right: 4px;
+}
+
+/* Табло племён */
+.scoreboard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.team {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1.85 / 1;
+  padding: 6px 8px;
+  border: none;
+  background-color: transparent;
+  background-image: url('./stone-score.png');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  filter: brightness(0.72) drop-shadow(0 4px 3px rgba(0, 0, 0, 0.5));
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.avatar-slot {
+  width: 74px;
+  height: 74px;
+  margin-left: -4px;
+  flex-shrink: 0;
+  background: transparent;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.team-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.45));
+}
+
+.team-avatar[src=""],
+.team-avatar:not([src]) {
+  display: none;
+}
+
+.team-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.team-name {
+  font-size: clamp(0.95rem, 4.1vw, 1.15rem);
+  font-weight: 900;
+  white-space: nowrap;
+  max-width: 100%;
+  line-height: 1.1;
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.team-score {
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1.05;
+  color: var(--white);
+  text-shadow:
+    -2px -2px 0 var(--ink),
+     2px -2px 0 var(--ink),
+    -2px  2px 0 var(--ink),
+     2px  2px 0 var(--ink),
+     0px  4px 0 var(--ink);
+}
+
+.team.active {
+  transform: translateY(-4px) scale(1.05);
+  filter: brightness(1.05) drop-shadow(0 6px 4px rgba(0, 0, 0, 0.6));
+}
+
+.team-blue.active .team-name {
+  color: var(--team-blue-text);
+}
+
+.team-red.active .team-name {
+  color: var(--team-red-text);
+}
+
+.team.active .team-score {
+  animation: dinoBounce 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Таймер */
+.timer-wrapper {
+  display: flex;
+  justify-content: center;
+  margin: 2px 0 6px;
+}
+
+.timer-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 195px;
+  aspect-ratio: 2.35 / 1;
+  background-color: transparent;
+  background-image: url('./stone-score.png');
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  padding: 12px 32px;
+  border: none;
+  filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.5));
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.timer-icon {
+  font-size: 2.15rem;
+  line-height: 1;
+}
+
+#timer {
+  font-size: 2.45rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--white);
+  text-shadow:
+    -2px -2px 0 var(--ink),
+     2px -2px 0 var(--ink),
+    -2px  2px 0 var(--ink),
+     2px  2px 0 var(--ink),
+     0px  4px 0 var(--ink);
+  min-width: 2.2ch;
+  text-align: center;
+}
+
+.timer-pill.paused {
+  transform: scale(1.05);
+  filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.55));
+}
+
+.timer-pill.paused #timer {
+  color: var(--amber);
+}
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Стартовая каменная плита */
+.glass-panel {
+  border: none;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background-color: transparent;
+  background-image: url('./stone-panel.png');
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  padding: 28px 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.55));
+  color: var(--ink);
+}
+
+.turn-badge {
+  display: inline-block;
+  margin: 0 auto 10px;
+  padding: 5px 16px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  color: var(--white);
+  text-shadow: 0 1.5px 0 var(--ink);
+}
+
+.turn-badge.badge-blue {
+  background: var(--team-blue);
+}
+
+.turn-badge.badge-red {
+  background: var(--team-red);
+}
+
+#turn-notice {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--team-blue-light);
+  text-shadow:
+    -2px -2px 0 var(--ink),
+     2px -2px 0 var(--ink),
+    -2px  2px 0 var(--ink),
+     2px  2px 0 var(--ink),
+     0px  4px 0 var(--ink);
+  margin-bottom: 14px;
+}
+
+.rules-hint {
+  font-size: 1.15rem;
+  font-weight: 900;
+  line-height: 1.35;
+  color: var(--white);
+  background: transparent;
+  padding: 4px 8px;
+  text-shadow:
+    -1.5px -1.5px 0 var(--ink-deep),
+     1.5px -1.5px 0 var(--ink-deep),
+    -1.5px  1.5px 0 var(--ink-deep),
+     1.5px  1.5px 0 var(--ink-deep),
+     0px    2px   0 var(--ink-deep),
+     0px    3px   0 var(--ink-deep);
+}
+
+.rules-hint strong {
+  color: var(--gold);
+  font-weight: 900;
+}
+
+/* Игровая карточка */
+.card {
+  position: relative;
+  border: none;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 22px 28px;
+  background: transparent;
+  filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.55));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url('./stone-panel.png');
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  transition: filter 0.2s ease;
+}
+
+.card.paused::before {
+  filter: brightness(0.65);
+}
+
+.card-half,
+.card-divider {
+  position: relative;
+  z-index: 1;
+}
+
+.card.paused .card-half,
+.card.paused .card-divider {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Экран паузы */
+.pause-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pause-overlay span {
+  font-size: 2.35rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: var(--gold);
+  text-shadow:
+    -2px -2px 0 var(--ink),
+     2px -2px 0 var(--ink),
+    -2px  2px 0 var(--ink),
+     2px  2px 0 var(--ink),
+     0px  5px 0 var(--ink);
+}
+
+.pause-overlay small {
+  color: var(--white);
+  font-size: 1.05rem;
+  font-weight: 900;
+  text-shadow:
+    -1.5px -1.5px 0 var(--ink),
+     1.5px -1.5px 0 var(--ink),
+    -1.5px  1.5px 0 var(--ink),
+     1.5px  1.5px 0 var(--ink),
+     0px    3px 0 var(--ink);
+}
+
+/* Половины карточки и всплывающие очки */
+.card-half {
+  position: relative;
+  padding: 2px 10px 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.card-meta {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 15;
+  pointer-events: none;
+}
+
+.points-pill {
+  display: inline-block;
+  font-size: 2.1rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--gold);
+  opacity: 0;
+  transform: translateY(10px) scale(0.5);
+  text-shadow:
+    -2px -2px 0 var(--ink),
+     2px -2px 0 var(--ink),
+    -2px  2px 0 var(--ink),
+     2px  2px 0 var(--ink),
+     0px  4px 0 var(--ink);
+}
+
+.card-half.guessed .points-pill {
+  animation: scorePopFloat 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.card-half h2 {
+  font-size: 1.75rem;
+  font-weight: 900;
+  line-height: 1.1;
+  margin: 4px 0 10px;
+  text-shadow:
+    -2px -2px 0 var(--ink),
+     2px -2px 0 var(--ink),
+    -2px  2px 0 var(--ink),
+     2px  2px 0 var(--ink),
+     0px  4px 0 var(--ink);
+}
+
+.top-half h2 {
+  color: var(--white);
+}
+
+.card.theme-blue .bottom-half h2 {
+  color: var(--team-blue-light);
+}
+
+.card.theme-red .bottom-half h2 {
+  color: var(--team-red-light);
+}
+
+.card-half.guessed h2 {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.card-divider {
+  height: 3px;
+  margin: 0 14px;
+  background: rgba(36, 27, 21, 0.45);
+  border-radius: 999px;
+}
+
+/* Единый стиль текста для всех основных кнопок ("Вперед!", "Есть!", "Пауза", "Следующее") */
+.btn,
+.guess-btn {
+  padding: 16px 30px;
+  white-space: nowrap;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: url('./stone-btn.png');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  font-size: 1.2rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: var(--carved-default);
+  text-shadow:
+    0px 1.5px 0px rgba(255, 255, 255, 0.55),
+    0px -1px 1px rgba(15, 13, 12, 0.85);
+  outline: none;
+  cursor: pointer;
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.55));
+  transition: transform 0.08s ease, filter 0.08s ease;
+}
+
+.btn:active:not(:disabled),
+.guess-btn:active:not(:disabled) {
+  transform: translateY(3px) scale(0.97);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+
+.btn:disabled {
+  filter: brightness(0.72) drop-shadow(0 4px 3px rgba(0, 0, 0, 0.5));
+  cursor: not-allowed;
+}
+
+/* Кнопки "Есть!" внутри карточки */
+.guess-btn {
+  padding: 16px 38px;
+  color: var(--carved-green);
+  text-shadow:
+    0px 1.5px 0px rgba(255, 255, 255, 0.55),
+    0px -1px 1px rgba(10, 28, 12, 0.8);
+}
+
+.card-half.guessed .guess-btn {
+  color: var(--carved-muted);
+  text-shadow:
+    0px 1px 0px rgba(255, 255, 255, 0.3),
+    0px -1px 1px rgba(15, 13, 12, 0.7);
+  transform: none;
+  filter: brightness(0.75) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4));
+  cursor: default;
+}
+
+/* Нижние кнопки управления */
+.controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 0;
+}
+
+.primary {
+  width: 100%;
+  max-width: 210px;
+  margin: 4px auto 0;
+  color: var(--carved-olive);
+  text-shadow:
+    0px 1.5px 0px rgba(255, 255, 255, 0.45),
+    0px -1.5px 1px rgba(15, 13, 12, 0.85);
+}
+
+.warning {
+  color: #7a5200;
+  text-shadow:
+    0px 1.5px 0px rgba(255, 255, 255, 0.55),
+    0px -1px 1px rgba(36, 22, 0, 0.75);
+}
+
+.secondary {
+  color: var(--carved-green);
+  text-shadow:
+    0px 1.5px 0px rgba(255, 255, 255, 0.55),
+    0px -1px 1px rgba(10, 28, 12, 0.8);
+}
+
+/* Квадратная каменная кнопка сброса в правом верхнем углу */
+.danger {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-image: url('./stone-square.png');
+  background-size: 100% 100%;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--carved-red);
+  text-shadow:
+    0px 1.5px 0px rgba(255, 255, 255, 0.55),
+    0px -1px 1px rgba(38, 8, 6, 0.8);
+}
+
+/* Анимации */
+@keyframes dinoBounce {
+  0% { transform: scale(1) rotate(0deg); }
+  40% { transform: scale(1.25) rotate(-6deg); }
+  70% { transform: scale(0.95) rotate(4deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes scorePopFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.4) rotate(-8deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.3) rotate(4deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-20px) scale(1.05) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-38px) scale(0.95) rotate(0deg);
+  }
+}
+
+/* Квадратная каменная кнопка "?" в левом верхнем углу шапки */
+.header-top .info-btn {
+  position: absolute;
+  left: 4px;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-image: url('./stone-square.png');
+  background-size: 100% 100%;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--carved-green);
+  text-shadow:
+    0px 1.5px 0px rgba(255, 255, 255, 0.55),
+    0px -1px 1px rgba(10, 28, 12, 0.8);
+}
+
+/* Экран полных правил строго по центру экрана */
+.modal-backdrop {
+  width: 100%;
+  flex: 1;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.modal-wrapper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.modal-stone {
+  width: 100%;
+  aspect-ratio: 686 / 1000;
+  background-color: transparent;
+  background-image: url('./stone-rules.png');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  padding: 60px 44px 58px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.75));
+}
+
+.modal-stone h2 {
+  text-align: center;
+  font-size: 1.75rem;
+  font-weight: 900;
+  margin-bottom: 6px;
+  color: var(--gold);
+  text-shadow:
+    -2px -2px 0 var(--ink),
+     2px -2px 0 var(--ink),
+    -2px  2px 0 var(--ink),
+     2px  2px 0 var(--ink),
+     0px  4px 0 var(--ink);
+}
+
+.rules-scroll {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 0 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 10px;
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.38;
+  color: var(--white);
+  text-shadow:
+    -1.2px -1.2px 0 var(--ink-deep),
+     1.2px -1.2px 0 var(--ink-deep),
+    -1.2px  1.2px 0 var(--ink-deep),
+     1.2px  1.2px 0 var(--ink-deep),
+     0px    2px   0 var(--ink-deep);
+}
+
+.rules-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.rules-scroll strong {
+  color: var(--gold);
+  font-weight: 900;
+}
+
+.rules-scroll em {
+  color: var(--team-blue-light);
+  font-style: normal;
+}
+

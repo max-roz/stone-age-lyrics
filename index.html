@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Лирика каменного века</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=25">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="header-top">
+        <button id="btn-rules" class="btn info-btn" title="Полные правила">?</button>
+        <h1>Лирика каменного века</h1>
+        <button id="btn-reset" class="btn danger" title="Сбросить игру">↺</button>
+      </div>
+      <div class="scoreboard">
+        <div id="team1-box" class="team team-blue active">
+          <div class="avatar-slot">
+            <img src="./avatar-blue.png" alt="Клыки" class="team-avatar">
+          </div>
+          <div class="team-info">
+            <div class="team-name">Клыки</div>
+            <div id="score1" class="team-score">0</div>
+          </div>
+        </div>
+        <div id="team2-box" class="team team-red">
+          <div class="avatar-slot">
+            <img src="./avatar-red.png" alt="Искры" class="team-avatar">
+          </div>
+          <div class="team-info">
+            <div class="team-name">Искры</div>
+            <div id="score2" class="team-score">0</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="timer-wrapper">
+        <div class="timer-pill">
+          <span class="timer-icon">⏳</span>
+          <span id="timer">60</span>
+        </div>
+      </div>
+
+      <div id="start-screen" class="screen">
+        <div class="glass-panel">
+          <div id="turn-badge" class="turn-badge badge-blue">Ход племени</div>
+          <h2 id="turn-notice">Клыки</h2>
+          <p class="rules-hint">Объясняй слова соплеменникам, используя <strong>только слова в 1 слог</strong>! Первое слово даёт <strong>1 балл</strong>, второе — <strong>3 балла</strong>.</p>
+        </div>
+        <button id="start-btn" class="btn primary">Вперед!</button>
+      </div>
+
+      <div id="game-screen" class="screen hidden">
+        <div id="card" class="card theme-blue">
+          <div id="pause-overlay" class="pause-overlay hidden">
+            <span>ПАУЗА</span>
+            <small>Слова скрыты</small>
+          </div>
+          
+          <div id="simple-zone" class="card-half top-half">
+            <div class="card-meta">
+              <span class="points-pill">+1</span>
+            </div>
+            <h2 id="word-simple">Слово</h2>
+            <button id="btn-simple" class="guess-btn">Есть!</button>
+          </div>
+
+          <div class="card-divider"></div>
+
+          <div id="hard-zone" class="card-half bottom-half">
+            <div class="card-meta">
+              <span class="points-pill">+3</span>
+            </div>
+            <h2 id="word-hard">Словосочетание</h2>
+            <button id="btn-hard" class="guess-btn">Есть!</button>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="btn-pause" class="btn warning">Пауза</button>
+          <button id="btn-next" class="btn secondary">Следующее</button>
+        </div>
+      </div>
+    </main>
+
+    <div id="rules-modal" class="modal-backdrop hidden">
+      <div class="modal-wrapper">
+        <div class="modal-stone">
+          <h2>Правила игры</h2>
+          <div class="rules-scroll">
+            <p><strong>Цель:</strong> набрать больше очков, объясняя слова племени за 60 секунд.</p>
+            <p><strong>Главный закон:</strong> говорить можно <strong>только словами в 1 слог</strong> (<em>«дом», «лес», «он», «есть», «зверь», «боль»</em>).</p>
+            <p><strong>Запрещено:</strong> слова в 2+ слогов, жесты, звуки, однокоренные слова и перевод.</p>
+            <p><strong>Очки:</strong> верхнее слово — <strong>+1</strong>, нижнее — <strong>+3</strong>.</p>
+            <p><strong>Нарушение:</strong> за слово длиннее 1 слога — удар дубинкой и сброс карты («Следующее»).</p>
+          </div>
+        </div>
+        <button id="btn-close-rules" class="btn primary">Понятно!</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
