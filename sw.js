@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stone-age-lyrics-cache-v4';
+const CACHE_NAME = 'stone-age-lyrics-cache-v6';
 
 const ASSETS = [
   './',
@@ -18,7 +18,6 @@ const ASSETS = [
   './app-icon.png'
 ];
 
-// Сохраняем все файлы игры в память устройства при установке
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
@@ -26,7 +25,6 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// Удаляем старый кэш при обновлении версии игры
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -36,11 +34,17 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Отдаём файлы из кэша, если нет интернета (и обновляем в фоне, если сеть есть)
+// Сначала запрашиваем свежую версию с сервера, а при отсутствии сети берём из кэша
 self.addEventListener('fetch', (event) => {
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
-      return cachedResponse || fetch(event.request);
-    })
+    fetch(event.request)
+      .then((networkResponse) => {
+        const responseClone = networkResponse.clone();
+        caches.open(CACHE_NAME).then((cache) => {
+          cache.put(event.request, responseClone);
+        });
+        return networkResponse;
+      })
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });
