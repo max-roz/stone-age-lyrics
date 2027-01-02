@@ -31,6 +31,8 @@ let tickBuffer = null;
 let simpleGuessed = false;
 let hardGuessed = false;
 let wakeLock = null;
+let idleWakeTimeout = null;
+const IDLE_WAKE_TIME = 3 * 60 * 1000; // 3 минуты в режиме простоя
 
 // Элементы DOM
 const elScore1 = document.getElementById('score1');
@@ -64,14 +66,18 @@ const elRulesModal = document.getElementById('rules-modal');
 const elHeader = document.querySelector('header');
 const elMain = document.querySelector('main');
 
+
+
 // Блокировка засыпания экрана (Screen Wake Lock API)
 async function requestWakeLock() {
   if ('wakeLock' in navigator) {
     try {
-      wakeLock = await navigator.wakeLock.request('screen');
-      wakeLock.addEventListener('release', () => {
-        wakeLock = null;
-      });
+      if (!wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => {
+          wakeLock = null;
+        });
+      }
     } catch (err) {
       // Игнорируем отказ, если включён жёсткий режим энергосбережения
     }
@@ -85,12 +91,30 @@ function releaseWakeLock() {
   }
 }
 
-// Восстанавливаем блокировку экрана при возврате в игру, если раунд активен
+// Продлеваем работу экрана на 3 минуты при любом касании или клике
+function keepScreenAwakeForIdle() {
+  requestWakeLock();
+  clearTimeout(idleWakeTimeout);
+  idleWakeTimeout = setTimeout(() => {
+    const isRoundRunning = !elGameScreen.classList.contains('hidden') && !isPaused;
+    if (!isRoundRunning) {
+      releaseWakeLock();
+    }
+  }, IDLE_WAKE_TIME);
+}
+
+// Отслеживаем касания и клики игрока, чтобы сбрасывать 3-минутный таймер простоя
+['pointerdown', 'touchstart', 'click'].forEach((evt) => {
+  document.addEventListener(evt, keepScreenAwakeForIdle, { passive: true });
+});
+
+// Восстанавливаем блокировку при возврате во вкладку/приложение
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && !elGameScreen.classList.contains('hidden') && !isPaused) {
-    requestWakeLock();
+  if (document.visibilityState === 'visible') {
+    keepScreenAwakeForIdle();
   }
 });
+
 
 // Инициализация Web Audio API и предзагрузка звука тика в буфер
 function initAudio() {
