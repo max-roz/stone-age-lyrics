@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://max-roz.github.io/stone-age-lyrics/sitemap.xml
